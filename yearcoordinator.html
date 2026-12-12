@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Year Coordinator — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="container">
+  <h1>Year Coordinator Dashboard</h1>
+
+  <div class="card">
+    <h3>Pending Requests (awaiting Year Coordinator)</h3>
+    <table class="table" id="pendingTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Reg</th>
+          <th>Type</th>
+          <th>Event Name</th>
+          <th>Event Coordinator</th>
+          <th>Duration</th>
+          <th>Proof</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <p style="margin-top:10px;"><a class="link" href="login.html">Logout</a></p>
+</div>
+
+<script>
+const OD_KEY = 'od_requests_demo_v1';
+function loadRequests(){ return JSON.parse(localStorage.getItem(OD_KEY)||'[]'); }
+function saveRequests(a){ localStorage.setItem(OD_KEY, JSON.stringify(a)); }
+
+function render(){
+  const tbody = document.querySelector('#pendingTable tbody');
+  tbody.innerHTML = '';
+  const arr = loadRequests().filter(r => r.status.startsWith('Pending (with Year Coordinator)'));
+  arr.forEach(r => {
+    const fileName = r.proofFilePath ? r.proofFilePath.split(/[\\/]/).pop() : '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.id}</td>
+      <td>${r.name}</td>
+      <td>${r.register_no}</td>
+      <td>${r.od_type}</td>
+      <td>${r.eventName || ''}</td>
+      <td>${r.eventCoordinator || ''}</td>
+      <td>${r.from} ${r.fromTime} → ${r.to} ${r.toTime}</td>
+      <td>${fileName ? `<a href="http://localhost:8080/api/od/files/${fileName}" target="_blank">Open</a>` : ''}</td>
+      <td class="actions">
+        <button onclick="decide(${r.id}, true)">Approve</button>
+        <button onclick="decide(${r.id}, false)">Reject</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function decide(id, ok){
+  const arr = loadRequests();
+  const idx = arr.findIndex(x=>x.id===id);
+  if (idx===-1) return alert('Not found');
+  const r = arr[idx];
+  if (!ok) {
+    r.status = 'Rejected by Year Coordinator';
+    r.approvals.yc = false;
+    saveRequests(arr); render(); return alert('Rejected.');
+  }
+  r.approvals.yc = true;
+  const route = r.route;
+  const nxtIndex = route.indexOf('yc') + 1;
+  if (nxtIndex >= route.length) r.status = 'Approved (no further approvals)';
+  else {
+    const nextRole = route[nxtIndex];
+    if (nextRole === 'hod') r.status = 'Pending (with HOD)';
+    else if (nextRole === 'admin') r.status = 'Pending (with Admin)';
+  }
+  saveRequests(arr); render(); alert('Approved and forwarded.');
+}
+
+render();
+</script>
+</body>
+</html>

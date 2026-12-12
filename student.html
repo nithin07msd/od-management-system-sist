@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Student Dashboard — OD Application</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Student Dashboard</h1>
+
+    <div class="card">
+      <form id="odForm">
+        <div class="row">
+          <div class="col"><label>Name <input id="name" required /></label></div>
+          <div class="col"><label>Register No <input id="reg" required /></label></div>
+        </div>
+        <div class="row">
+          <div class="col"><label>Semester <input id="semester" required placeholder="e.g. 4" /></label></div>
+        </div>
+        <div class="row">
+          <div class="col"><label>Event Name <input id="eventName" required /></label></div>
+          <div class="col"><label>Event Coordinator <input id="eventCoordinator" required /></label></div>
+        </div>
+      
+        <div class="row">
+          <div class="col"><label>From Date <input id="from" type="date" required /></label></div>
+          <div class="col"><label>From Time <input id="fromTime" type="time" required /></label></div>
+        </div>
+        <div class="row">
+          <div class="col"><label>To Date <input id="to" type="date" required /></label></div>
+          <div class="col"><label>To Time <input id="toTime" type="time" required /></label></div>
+        </div>
+        <label>OD Type
+          <select id="odType" required>
+            <option value="">--select--</option>
+            <option value="ncc_nss">NCC/NSS</option>
+            <option value="inter_intra">Inter/Intra College Event</option>
+            <option value="medical">Medical Leave</option>
+            <option value="internship">Internship</option>
+          </select>
+        </label>
+        <label>Upload Proof (image/pdf)
+          <input id="proof" type="file" accept=".png,.jpg,.jpeg,.pdf" required />
+        </label>
+        <button type="submit">Submit OD</button>
+        <p class="small">Limit: max 5 OD per semester. This demo stores requests in browser localStorage.</p>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <h3>Your OD Requests</h3>
+      <table class="table" id="myRequests">
+        <thead>
+          <tr>
+            <th>ID</th><th>Type</th><th>Event Name</th><th>Event Coordinator</th><th>Duration</th><th>Status</th><th>Proof</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <p style="margin-top:10px;"><a class="link" href="login.html">Logout</a></p>
+  </div>
+
+<script>
+const OD_KEY = 'od_requests_demo_v1';
+
+function loadRequests() { return JSON.parse(localStorage.getItem(OD_KEY)||'[]'); }
+function saveRequests(arr) { localStorage.setItem(OD_KEY, JSON.stringify(arr)); }
+
+function countStudentSemOD(register_no, semester) {
+  return loadRequests().filter(r => r.register_no === register_no && r.semester === semester).length;
+}
+
+function renderMyRequests(reg) {
+  const tbody = document.querySelector('#myRequests tbody');
+  tbody.innerHTML = '';
+  const arr = loadRequests().filter(r => r.register_no === reg);
+  arr.forEach(r => {
+    const fileName = r.proofFilePath ? r.proofFilePath.split(/[\\/]/).pop() : '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.id}</td>
+                    <td>${r.od_type}</td>
+                    <td>${r.eventName || ''}</td>
+                    <td>${r.eventCoordinator || ''}</td>
+                    <td>${r.from} ${r.fromTime} → ${r.to} ${r.toTime}</td>
+                    <td>${r.status}</td>
+                    <td>${fileName ? `<a href="http://localhost:8080/api/od/files/${fileName}" target="_blank">Open</a>` : ''}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById('odForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = document.getElementById('name').value.trim();
+  const reg = document.getElementById('reg').value.trim();
+  const semester = document.getElementById('semester').value.trim();
+  const eventName = document.getElementById('eventName').value.trim();
+  const eventCoordinator = document.getElementById('eventCoordinator').value.trim();
+  const from = document.getElementById('from').value;
+  const fromTime = document.getElementById('fromTime').value;
+  const to = document.getElementById('to').value;
+  const toTime = document.getElementById('toTime').value;
+  const odType = document.getElementById('odType').value;
+  const proofInput = document.getElementById('proof');
+
+  if (!name||!reg||!semester||!from||!fromTime||!to||!toTime||!odType||!eventName||!eventCoordinator) return alert('Fill required fields.');
+
+  if (countStudentSemOD(reg, semester) >= 5) return alert('Maximum 5 ODs reached for this semester.');
+
+  const file = proofInput.files[0];
+  let proof_url = '';
+  let proof_name = '';
+  if(file) { proof_url = URL.createObjectURL(file); proof_name = file.name; }
+
+  const arr = loadRequests();
+  const id = Date.now();
+  let route = (odType==='ncc_nss'||odType==='inter_intra')? ['yc','admin'] : ['yc','hod','admin'];
+
+  const req = { 
+    id,name,register_no:reg,semester,eventName,eventCoordinator,
+    from,fromTime,to,toTime,od_type:odType,
+    proof_name, proof_url,
+    proofFilePath: file ? file.name : '',
+    status:'Pending (with Year Coordinator)',
+    approvals:{yc:null,hod:null,admin:null}, route 
+  };
+
+  arr.push(req);
+  saveRequests(arr);
+  alert('OD submitted and forwarded to Year Coordinator.');
+  renderMyRequests(reg);
+
+  document.getElementById('from').value = '';
+  document.getElementById('fromTime').value = '';
+  document.getElementById('to').value = '';
+  document.getElementById('toTime').value = '';
+});
+
+document.getElementById('reg').addEventListener('blur', e => {
+  const reg = e.target.value.trim();
+  if(reg) renderMyRequests(reg);
+});
+</script>
+</body>
+</html>

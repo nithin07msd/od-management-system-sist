@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Admin — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="container">
+  <h1>Admin Dashboard</h1>
+
+  <div class="card">
+    <h3>Pending for Admin</h3>
+    <table class="table" id="adminTable">
+      <thead>
+        <tr>
+          <th>ID</th><th>Name</th><th>Reg</th><th>Type</th>
+          <th>Event Name</th><th>Event Coordinator</th>
+          <th>Duration</th><th>Proof</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:12px;">
+    <h3>Approved Records</h3>
+    <table class="table" id="approvedTable">
+      <thead>
+        <tr>
+          <th>ID</th><th>Name</th><th>Reg</th><th>Type</th>
+          <th>Event Name</th><th>Event Coordinator</th>
+          <th>Duration</th><th>Proof</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <p style="margin-top:10px;"><a class="link" href="login.html">Logout</a></p>
+</div>
+
+<script>
+const OD_KEY='od_requests_demo_v1';
+function loadRequests(){ return JSON.parse(localStorage.getItem(OD_KEY)||'[]'); }
+function saveRequests(a){ localStorage.setItem(OD_KEY, JSON.stringify(a)); }
+
+function render(){
+  const arr = loadRequests();
+
+  // Pending requests
+  const pending = arr.filter(r => r.status.startsWith('Pending (with Admin)'));
+  const tbody = document.querySelector('#adminTable tbody'); 
+  tbody.innerHTML='';
+  pending.forEach(r=>{
+    const fileName = r.proofFilePath ? r.proofFilePath.split(/[\\/]/).pop() : '';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${r.id}</td>
+      <td>${r.name}</td>
+      <td>${r.register_no}</td>
+      <td>${r.od_type}</td>
+      <td>${r.eventName || ''}</td>
+      <td>${r.eventCoordinator || ''}</td>
+      <td>${r.from} ${r.fromTime} → ${r.to} ${r.toTime}</tdJ>
+      <td>${fileName ? `<a href="http://localhost:8080/api/od/files/${fileName}" target="_blank">Open</a>` : ''}</td>
+      <td class="actions">
+        <button onclick="decide(${r.id},true)">Approve</button>
+        <button onclick="decide(${r.id},false)">Reject</button>
+      </td>`;G
+    tbody.appendChild(tr);
+  });
+
+  // Approved records
+  const atbody = document.querySelector('#approvedTable tbody'); 
+  atbody.innerHTML='';
+  arr.filter(r=>r.status.startsWith('Approved')).forEach(r=>{
+    const fileName = r.proofFilePath ? r.proofFilePath.split(/[\\/]/).pop() : '';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${r.id}</td>
+      <td>${r.name}</td>
+      <td>${r.register_no}</td>
+      <td>${r.od_type}</td>
+      <td>${r.eventName || ''}</td>
+      <td>${r.eventCoordinator || ''}</td>
+      <td>${r.from} ${r.fromTime} → ${r.to} ${r.toTime}</td>
+      <td>${fileName ? `<a href="http://localhost:8080/api/od/files/${fileName}" target="_blank">Open</a>` : ''}</td>`;
+    atbody.appendChild(tr);
+  });
+}
+
+function decide(id, ok){dj
+  const arr = loadRequests(); 
+  const i = arr.findIndex(x=>x.id===id); if(i===-1) return;
+  const r = arr[i];
+  if(!ok){ 
+    r.status='Rejected by Admin'; 
+    r.approvals.admin=false; 
+    saveRequests(arr); render(); 
+    return alert('Rejected'); 
+  }
+  r.approvals.admin=true; 
+  r.status='Approved';
+  saveRequests(arr); render(); 
+  alert('Final Approved and stored');
+}
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Approval List</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Approved OD List</h1>
+    <div class="card">
+      <table class="table" id="approved">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Reg</th>
+            <th>Type</th>
+            <th>Event Name</th>
+            <th>Event Coordinator</th>
+            <th>Duration</th>
+            <th>Proof</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p style="margin-top:10px;"><a class="link" href="login.html">Logout</a></p>
+  </div>
+<script>
+const OD_KEY='od_requests_demo_v1';
+function loadLocalApproved(){
+  return JSON.parse(localStorage.getItem(OD_KEY)||'[]').filter(r => r.status==='Approved');
+}
+function render(){
+  const tbody = document.querySelector('#approved tbody'); 
+  tbody.innerHTML='';
+  const localApproved = loadLocalApproved();
+  localApproved.forEach(r=>{
+    const duration = `${r.from} ${r.fromTime} → ${r.to} ${r.toTime}`;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.id}</td>
+                    <td>${r.name}</td>
+                    <td>${r.register_no}</td>
+                    <td>${r.od_type}</td>
+                    <td>${r.eventName || ''}</td>
+                    <td>${r.eventCoordinator || ''}</td>
+                    <td>${duration}</td>
+                    <td>${r.proof_name ? `<a href="${r.proof_url}" target="_blank">Open</a>` : ''}</td>`;
+    tbody.appendChild(tr);
+    // Save approved to MySQL
+    fetch('http://localhost:8080/api/od/add', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        name: r.name,
+        registerNo: r.register_no,
+        semester: r.semester,
+        odType: r.od_type,
+        eventName: r.eventName,
+        eventCoordinator: r.eventCoordinator,
+        fromDate: r.from,
+        fromTime: r.fromTime,
+        toDate: r.to,
+        toTime: r.toTime,
+        status: r.status,
+        proofFileName: r.proof_name,
+        proofFileUrl: r.proof_url,
+        approvals: JSON.stringify(r.approvals),
+        route: JSON.stringify(r.route)
+      })
+    })
+    .then(res => res.json())
+    .then(data => console.log('Saved approved OD to MySQL:', data))
+    .catch(err => console.error('MySQL save error:', err));
+  });
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>OD Management - Login</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>OD Management System — Login</h1>
+    <form id="loginForm" class="card">
+      <label>Role
+        <select id="role">
+          <option value="student">Student</option>
+          <option value="year_coordinator">Year Coordinator</option>
+          <option value="hod">HOD</option>
+          <option value="admin">Admin</option>
+          <option value="approval_list">Approval List</option>
+        </select>
+      </label>
+
+      <label>Password
+        <input id="password" type="password" required />
+      </label>
+
+      <button type="submit">Login</button>
+      <p class="hint"></p>
+    </form>
+  </div>
+
+  <script>
+    const rolePasswords = {
+      student: '123',
+      hod: '000',
+      year_coordinator: '321',
+      admin: '111',
+      approval_list: '222'
+    };
+
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const role = document.getElementById('role').value;
+      const pass = document.getElementById('password').value.trim();
+      if (pass === rolePasswords[role]) {
+        // redirect to role page
+        if (role === 'student') location.href = 'student.html';
+        else if (role === 'year_coordinator') location.href = 'yearcoordinator.html';
+        else if (role === 'hod') location.href = 'hod.html';
+        else if (role === 'admin') location.href = 'admin.html';
+        else if (role === 'approval_list') location.href = 'approval_list.html';
+      } else {
+        alert('Incorrect password for selected role.');
+      }
+    });
+  </script>
+</body>
+</html>
